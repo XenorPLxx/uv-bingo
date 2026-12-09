@@ -2,6 +2,7 @@
   <div class="board-meta"><span><%= @event.rehearsal? ? 'WYDARZENIE TESTOWE' : 'PLANSZA 5 × 5' %></span><span data-board-target="connection" role="status"><%= @event.phase == 'archived' ? 'ZAKOŃCZONE' : 'Łączenie z planszą…' %></span></div>
   <p class="board-feedback" data-board-target="feedback" role="status" aria-live="polite"></p>
   <div data-board-target="content"><%= render "events/board", rankings: !@presentation %></div>
+  <div class="line-video" popover="manual" aria-hidden="true" data-board-target="lineVideo"><video src="<%= asset_path("shadowdrop.mp4") %>" muted playsinline preload="auto" data-action="ended->board#hideLineVideo error->board#hideLineVideo"></video></div>
   <dialog class="voters-dialog cell-dialog" id="cell-dialog" aria-labelledby="cell-dialog-title" data-board-target="dialog" data-action="click->board#closeOnBackdrop close->board#dialogClosed">
     <div class="voters-dialog-body">
       <div class="voters-dialog-head">

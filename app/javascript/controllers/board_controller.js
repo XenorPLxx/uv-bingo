@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { createConsumer } from "@rails/actioncable"
 
 export default class extends Controller {
-  static targets = ["content", "connection", "feedback", "dialog", "dialogMeta", "dialogTitle", "dialogActions", "dialogVoters"]
+  static targets = ["content", "connection", "feedback", "dialog", "dialogMeta", "dialogTitle", "dialogActions", "dialogVoters", "lineVideo"]
   static values = { eventId: Number, url: String, revision: Number, phase: String }
   connect() {
     this.compact = window.matchMedia("(max-width: 760px)")
@@ -35,6 +35,7 @@ export default class extends Controller {
     clearTimeout(this.pushTimer)
     this.pushTimer = null
     clearTimeout(this.feedbackTimer)
+    this.lineVideoTarget.querySelector("video").pause()
     document.removeEventListener("visibilitychange", this.visibility)
     this.request?.abort()
     this.mutation?.abort()
@@ -158,8 +159,29 @@ export default class extends Controller {
       }
     }
     const celebration = this.contentTarget.querySelector(".bingo-celebration")
-    if (celebration && Number(celebration.dataset.lines) > before.lines) celebration.classList.add("celebrate")
+    if (celebration && Number(celebration.dataset.lines) > before.lines) {
+      celebration.classList.add("celebrate")
+      this.playLineVideo()
+    }
     this.animateRankings(before.rankings)
+  }
+
+  // A popover sits in the top layer, so the clip also shows above an open cell dialog.
+  playLineVideo() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const overlay = this.lineVideoTarget
+    const video = overlay.querySelector("video")
+    this.lineVideoFade?.cancel()
+    if (!overlay.matches(":popover-open")) overlay.showPopover()
+    video.currentTime = 0
+    video.play().catch(() => this.hideLineVideo())
+  }
+
+  hideLineVideo() {
+    const overlay = this.lineVideoTarget
+    if (!overlay.matches(":popover-open")) return
+    this.lineVideoFade = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: "ease-in" })
+    this.lineVideoFade.finished.then(() => overlay.hidePopover(), () => {})
   }
 
   // Measured within its list, so content appearing above the rankings does not count as movement.

@@ -255,6 +255,9 @@
   .proposal-counts .count-down { animation: counter-down 1.2s ease-out; }
   .celebration-message { display: inline-block; }
   .bingo-celebration.celebrate .celebration-message { animation: celebrate 1.4s cubic-bezier(.2,.9,.3,1.3); }
+  .line-video { width: min(78vw, 960px, 128svh); height: fit-content; margin: auto; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: #000; pointer-events: none; box-shadow: 0 0 0 3px #6ee7b7, 0 0 80px 12px #6ee7b766, 0 30px 80px #000c; }
+  .line-video:popover-open { animation: line-video-in .6s cubic-bezier(.2,.9,.3,1.3); }
+  .line-video video { display: block; width: 100%; height: auto; }
   .board-help { font-size: 15px; color: #919db6; margin: 20px 0; line-height: 1.8; }
   .board-help a { color: #c1a8ff; }
   .bingo-celebration { text-align: center; color: #6ee7b7; padding: 15px; font-size: 20px; font-weight: 800; }
@@ -571,6 +574,7 @@
   60% { opacity: 1; transform: scale(1.08); }
   100% { transform: scale(1); }
 }
+@keyframes line-video-in { 0% { opacity: 0; transform: scale(.6) rotate(-4deg); } 100% { opacity: 1; transform: none; } }
 @keyframes ranking-pulse {
   0%, 15% { border-radius: 8px; box-shadow: inset 0 0 0 1px var(--pulse), 0 0 18px color-mix(in srgb, var(--pulse) 25%, transparent); }
   100% { border-radius: 8px; box-shadow: inset 0 0 0 1px transparent, 0 0 18px transparent; }

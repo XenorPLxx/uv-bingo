@@ -325,6 +325,8 @@ class BingoTest < ApplicationSystemTestCase
     publish.call
     assert_selector ".bingo-cell.win-new", count: 5
     assert_selector ".bingo-celebration.celebrate", text: "Ukończone linie: 1"
+    assert_selector ".line-video:popover-open video"
+    Selenium::WebDriver::Wait.new(timeout: 5).until { page.evaluate_script("document.querySelector('.line-video video').currentTime > 0") }
     save_screenshot(Rails.root.join("tmp/screenshots/board-line-animation.png"))
 
     BoardActions.mark!(cell: cell[4], admin: @voter, mark: "blank", revision: 1)
@@ -337,6 +339,12 @@ class BingoTest < ApplicationSystemTestCase
     publish.call
     assert_selector '[data-position="5"].mark-set'
     assert_equal "none", page.evaluate_script("getComputedStyle(document.querySelector('[data-position=\"5\"] .official-mark')).animationName")
+
+    assert_no_selector ".line-video:popover-open", wait: 8
+    BoardActions.mark!(cell: cell[4], admin: @voter, mark: "cross", revision: 2)
+    publish.call
+    assert_selector ".bingo-celebration.celebrate"
+    assert_no_selector ".line-video:popover-open"
   end
 
   test "edge stamps and celebrations keep the board scroll area fixed" do
