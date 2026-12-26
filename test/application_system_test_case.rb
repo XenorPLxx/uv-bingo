@@ -1,6 +1,17 @@
 require "test_helper"
 require "selenium-webdriver"
 Selenium::WebDriver.logger.level = :warn
+Capybara::Selenium::Driver.load_selenium
+require "capybara/selenium/driver_specializations/chrome_driver"
+
+# Capybara 3.40 resets the browser with the origin "*", which Chrome 159 rejects. Clearing cookies is what it needs.
+Capybara::Selenium::Driver::ChromeDriver.prepend(Module.new do
+  private
+
+  def execute_cdp(command, params = {})
+    command == "Storage.clearDataForOrigin" ? super("Network.clearBrowserCookies") : super
+  end
+end)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1440, 1100 ] do |options|
