@@ -5,15 +5,12 @@ class DiscordController < ActionController::Base
   def create
     payload = JSON.parse(request.raw_post)
     return render json: { type: 1 } if payload["type"] == 1
-    unless payload["type"] == 2 && payload.dig("data", "name") == ENV.fetch("DISCORD_COMMAND", "bingo") &&
-        payload.dig("member", "user", "id").present?
-      return head :forbidden
-    end
+    return head :forbidden unless payload["type"] == 2 && payload.dig("member", "user", "id").present?
+    destination = destination_for(payload)
+    return head :forbidden unless destination
     return head :bad_request if payload["id"].blank?
-    unless payload["guild_id"] == ENV.fetch("DISCORD_GUILD_ID", "")
-      staging_guild = ENV["DISCORD_STAGING_GUILD_ID"].presence
-      return head :forbidden unless staging_guild && payload["guild_id"] == staging_guild
-      return render json: DiscordInteractionRelay.call(body: request.raw_post,
+    unless destination == :local
+      return render json: DiscordInteractionRelay.call(url: destination, body: request.raw_post,
         signature: request.headers["X-Signature-Ed25519"], timestamp: request.headers["X-Signature-Timestamp"])
     end
     if LoginToken.exists?(interaction_id: payload["id"])
@@ -38,11 +35,24 @@ class DiscordController < ActionController::Base
   rescue ActiveRecord::RecordNotUnique
     private_reply("Żądanie zostało już obsłużone. Użyj komendy ponownie, jeśli potrzebujesz nowego linku.")
   rescue DiscordInteractionRelay::Unavailable => error
-    Rails.logger.error("Staging Discord relay unavailable: #{error.message}")
-    private_reply("Logowanie do środowiska testowego jest chwilowo niedostępne. Spróbuj ponownie.")
+    Rails.logger.error("Discord relay unavailable: #{error.message}")
+    private_reply("Logowanie jest chwilowo niedostępne. Spróbuj ponownie.")
   end
 
   private
+
+  # Discord sends every command of the shared application here. Returns :local for the commands this
+  # installation handles, or the address of the one that does.
+  def destination_for(payload)
+    guild = { ENV["DISCORD_GUILD_ID"].presence => :production, ENV["DISCORD_STAGING_GUILD_ID"].presence => :staging }
+      .except(nil)[payload["guild_id"]]
+    case [ payload.dig("data", "name"), guild ]
+    when [ ENV.fetch("DISCORD_COMMAND", "bingo"), :production ] then :local
+    when [ ENV.fetch("DISCORD_COMMAND", "bingo"), :staging ] then ENV["DISCORD_STAGING_INTERACTIONS_URL"].presence
+    when [ "goty", :production ] then ENV["DISCORD_GOTY_INTERACTIONS_URL"].presence
+    when [ "goty", :staging ] then ENV["DISCORD_GOTY_STAGING_INTERACTIONS_URL"].presence
+    end
+  end
 
   def display_name(payload, user)
     (payload.dig("member", "nick").presence || user["global_name"].presence || user["username"].presence || "Gracz").first(80)
