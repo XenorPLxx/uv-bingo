@@ -1,5 +1,5 @@
 source "https://rubygems.org"
-ruby "4.0.1"
+ruby "4.0.10"
 gem "solid_cable", "~> 3.0"
 gem "ed25519", "~> 1.4"
 
@@ -32,7 +32,7 @@ gem "tzinfo-data", platforms: %i[ windows jruby ]
 gem "bootsnap", require: false
 
 # Deploy this application anywhere as a Docker container [https://kamal-deploy.org]
-gem "kamal", "~> 2.11", require: false
+gem "kamal", "~> 2.13", require: false
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
