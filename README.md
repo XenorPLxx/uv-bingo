@@ -4,7 +4,7 @@ A Polish-language community bingo for UV o grach. Members sign in through a Disc
 
 ## Stack
 
-Ruby 4.0.1, Rails 8.1, PostgreSQL 17, Tailwind 4, Hotwire/Stimulus, Action Cable with Solid Cable, Kamal 2. Separate staging and production hosts follow Songbook's deployment conventions. The app and database are isolated from Songbook.
+Ruby 4.0.10, Rails 8.1, PostgreSQL 17, Tailwind 4, Hotwire/Stimulus, Action Cable with Solid Cable, Kamal 2. Separate staging and production hosts follow Songbook's deployment conventions. The app and database are isolated from Songbook.
 
 ## Local development
 
