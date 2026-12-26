@@ -92,7 +92,8 @@ class DiscordTest < ActionDispatch::IntegrationTest
       { type: 4, data: { flags: 64, content: "Odpowiedź stagingu" } }
     end
     with_env DISCORD_PUBLIC_KEY: @key.verify_key.to_bytes.unpack1("H*"), DISCORD_GUILD_ID: "production-guild",
-      DISCORD_STAGING_GUILD_ID: "staging-guild", APP_URL: "https://bingo.example" do
+      DISCORD_STAGING_GUILD_ID: "staging-guild", APP_URL: "https://bingo.example",
+      DISCORD_STAGING_INTERACTIONS_URL: "https://staging.bingo.example/discord/interactions" do
       stub_const(Object, :DiscordInteractionRelay, relay) do
         payload = { id: "stage-command", type: 2, guild_id: "staging-guild", data: { name: "bingo" }, member: { user: { id: "stage-user" } } }
         assert_no_difference [ "Participant.count", "LoginToken.count" ] do
@@ -102,6 +103,7 @@ class DiscordTest < ActionDispatch::IntegrationTest
         end
         assert_equal JSON.generate(payload), forwarded.sole.fetch(:body)
         request = forwarded.sole
+        assert_equal "https://staging.bingo.example/discord/interactions", request.fetch(:url)
         assert @key.verify_key.verify([ request.fetch(:signature) ].pack("H*"), request.fetch(:timestamp) + request.fetch(:body))
         send_interaction(payload, signing_key: Ed25519::SigningKey.generate)
         assert_response :unauthorized
@@ -119,10 +121,45 @@ class DiscordTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "goty commands go to the plebiscite of the same server without creating bingo accounts" do
+    forwarded = []
+    relay = Class.new(DiscordInteractionRelay)
+    relay.define_singleton_method(:call) do |**request|
+      forwarded << request
+      { type: 4, data: { flags: 64, content: "Odpowiedź plebiscytu" } }
+    end
+    environment = { DISCORD_PUBLIC_KEY: @key.verify_key.to_bytes.unpack1("H*"), DISCORD_GUILD_ID: "production-guild",
+      DISCORD_STAGING_GUILD_ID: "staging-guild", DISCORD_GOTY_INTERACTIONS_URL: "https://goty.example/discord/interactions",
+      DISCORD_GOTY_STAGING_INTERACTIONS_URL: "https://staging.goty.example/discord/interactions" }
+    payload = { id: "goty-command", type: 2, guild_id: "production-guild", data: { name: "goty" }, member: { user: { id: "goty-user" } } }
+    stub_const(Object, :DiscordInteractionRelay, relay) do
+      assert_no_difference [ "Participant.count", "LoginToken.count" ] do
+        with_env(**environment) do
+          send_interaction(payload)
+          assert_response :success
+          assert_equal "Odpowiedź plebiscytu", response.parsed_body.dig("data", "content")
+          send_interaction(payload.merge(guild_id: "staging-guild"))
+          assert_response :success
+          send_interaction(payload.merge(guild_id: "unknown-guild"))
+          assert_response :forbidden
+          send_interaction(payload, signing_key: Ed25519::SigningKey.generate)
+          assert_response :unauthorized
+        end
+        with_env(**environment, DISCORD_GOTY_INTERACTIONS_URL: nil) do
+          send_interaction(payload)
+          assert_response :forbidden
+        end
+      end
+    end
+    assert_equal [ "https://goty.example/discord/interactions", "https://staging.goty.example/discord/interactions" ], forwarded.map { |request| request.fetch(:url) }
+    assert_equal JSON.generate(payload), forwarded.first.fetch(:body)
+  end
+
   test "unavailable staging returns a private error without creating production accounts" do
     relay = Class.new(DiscordInteractionRelay)
     relay.define_singleton_method(:call) { |**_request| raise DiscordInteractionRelay::Unavailable }
-    with_env DISCORD_PUBLIC_KEY: @key.verify_key.to_bytes.unpack1("H*"), DISCORD_GUILD_ID: "production-guild", DISCORD_STAGING_GUILD_ID: "staging-guild" do
+    with_env DISCORD_PUBLIC_KEY: @key.verify_key.to_bytes.unpack1("H*"), DISCORD_GUILD_ID: "production-guild",
+      DISCORD_STAGING_GUILD_ID: "staging-guild", DISCORD_STAGING_INTERACTIONS_URL: "https://staging.bingo.example/discord/interactions" do
       stub_const(Object, :DiscordInteractionRelay, relay) do
         assert_no_difference [ "Participant.count", "LoginToken.count" ] do
           send_interaction({ id: "unavailable", type: 2, guild_id: "staging-guild", data: { name: "bingo" }, member: { user: { id: "stage-user" } } })

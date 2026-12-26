@@ -23,7 +23,9 @@ An archived thread must be reopened before members can use commands in it. Refre
 
 Discord configures one interaction URL per application. Production verifies the Ed25519 signature over the exact body/timestamp and enforces the timestamp window before routing. Community-server commands create production accounts/tokens normally. Only the configured private-server `/bingo` command is relayed to staging, preserving signed bytes and signature headers. Staging verifies the signature again and deduplicates the interaction in its own database.
 
-Relay requests use HTTPS, no redirects/retries, short network timeouts and a two-second total deadline. Only an ephemeral response is accepted. A staging outage returns a private unavailable message; community commands continue locally. Unknown servers/commands and invalid signatures are rejected. Production does not create accounts or login tokens for relayed staging commands.
+The app also serves the `/goty` command of [UV GOTY](https://github.com/XenorPLxx/uv-goty). Production relays it in the same way: from the community server to `DISCORD_GOTY_INTERACTIONS_URL` and from the private server to `DISCORD_GOTY_STAGING_INTERACTIONS_URL`. Logins to UV GOTY therefore depend on this site. Without the address the command is rejected. The command itself is registered from the UV GOTY repository.
+
+Relay requests use HTTPS, no redirects/retries, short network timeouts and a two-second total deadline. Only an ephemeral response is accepted. An outage of the destination returns a private unavailable message; community `/bingo` commands continue locally. Unknown servers/commands and invalid signatures are rejected. Production does not create accounts or login tokens for relayed commands.
 
 Returning members reuse the account identified by their Discord ID and receive a new login token for each new interaction. PostgreSQL's unique index, rather than a uniqueness validator before insertion, resolves concurrent account creation for `create_or_find_by!`.
 

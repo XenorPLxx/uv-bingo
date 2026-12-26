@@ -13,6 +13,8 @@ env:
     APP_URL: https://bingo.xenor.ovh
     DISCORD_STAGING_GUILD_ID: "725336022657007788"
     DISCORD_STAGING_INTERACTIONS_URL: https://bingo.testing.xenor.ovh/discord/interactions
+    DISCORD_GOTY_INTERACTIONS_URL: https://goty.xenor.ovh/discord/interactions
+    DISCORD_GOTY_STAGING_INTERACTIONS_URL: https://goty.testing.xenor.ovh/discord/interactions
 accessories:
   db:
     image: postgres:17-alpine
